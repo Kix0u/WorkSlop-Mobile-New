@@ -23,7 +23,7 @@ struct SettingsView: View {
                 }
 
             Section {
-                LabeledContent("Version", value: "15.0")
+                LabeledContent("Version", value: "16.0")
                 LabeledContent("This device's iOS", value: DeviceInfoEx.fullVersion)
                 Text("iOS 26 and below: Partial restore (sparse restore, no wipe). iOS 27: Full backup → modify → restore with all data - the WorkSlop Desktop method.")
                     .font(.footnote)

@@ -9,12 +9,15 @@ struct IntroView: View {
     @State private var page = 0
 
     var body: some View {
-        VStack(spacing: 0) {
+        ZStack {
+            SkyBackground()
+            VStack(spacing: 0) {
             TabView(selection: $page) {
                 introPage(
                     title: "WorkSlop",
                     lines: [
                         "On-device tweaks for this iPhone: Liquid Glass, Status Bar, Daemons, Apple Internal, SpringBoard, Custom Icons and PosterBoard.",
+                        "Control Center tab: live control of your Windows PC from the same sky-blue interface — power dial, eco profiles, apps, energy, network, remote screen, files, Lean 4 and PC tweaks.",
                         "This device: \(DeviceStatus.modelOrDash) \u{2022} iOS \(DeviceInfoEx.fullVersion)",
                     ])
                 .tag(0)
@@ -32,6 +35,8 @@ struct IntroView: View {
                 introPage(
                     title: "Before you apply",
                     lines: [
+                        "If Apply fails, the Result section names the failing phase (backup / restore / handshake / tunnel) with the specific error.",
+                        "PC control needs the PC server turned on. Open More -> Connection to pair the token, scan the QR code or search the network.",
                         "Import the pairing file (.plist) on the Home screen.",
                         "Applies run over a loopback VPN tunnel to this same phone - the tunnel row on Home must say DETECTED.",
                         "Find My must be OFF before an apply, back ON afterwards - same rule as the desktop.",
@@ -54,7 +59,9 @@ struct IntroView: View {
             .controlSize(.large)
             .padding()
             .accessibilityIdentifier("intro-continue")
+            }
         }
+        .tint(KixouTheme.accent)
     }
 
     private func introPage(title: String, lines: [String]) -> some View {

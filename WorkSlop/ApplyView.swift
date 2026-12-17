@@ -188,6 +188,8 @@ struct ApplyView: View {
                 .foregroundStyle(.secondary)
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(SkyBackground())
         .navigationTitle("Apply")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showRestartSheet) {
@@ -213,6 +215,8 @@ struct ApplyView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+                .scrollContentBackground(.hidden)
+                .background(SkyBackground())
                 .navigationTitle("Restart your iPhone")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -410,6 +414,8 @@ struct SetupGuideView: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(SkyBackground())
         .navigationTitle("Setup guide")
         .navigationBarTitleDisplayMode(.inline)
     }

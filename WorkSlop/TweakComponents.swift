@@ -113,6 +113,7 @@ struct FeatureToggleRow: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding()
                 }
+                .background(SkyBackground())
                 .navigationTitle(feature.title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -243,6 +244,8 @@ struct IconEditorView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(SkyBackground())
             .navigationTitle("Icon")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -347,6 +350,8 @@ struct TunnelInfoView: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(SkyBackground())
             .navigationTitle("VPN tunnel")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

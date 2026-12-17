@@ -388,6 +388,8 @@ struct AboutInfoView: View {
                     Text("iOS 26 vs iOS 27")
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(SkyBackground())
             .navigationTitle("About WorkSlop")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

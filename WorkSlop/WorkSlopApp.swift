@@ -4,6 +4,9 @@ import SwiftUI
 struct WorkSlopApp: App {
     @AppStorage("seenIntro") private var seenIntro = false
     @State private var showIntro = false
+    /// Notification delegate: local thermal/hotspot/intruder alerts and the
+    /// APNs device token forwarded to the Control Center client.
+    @UIApplicationDelegateAdaptor(KixouAppDelegate.self) private var appDelegate
 
     init() {
         // English only (user order 2026-10-13): the in-app language
@@ -63,7 +66,7 @@ struct UnsupportedIOSView: View {
                 Text("iOS version not supported")
                     .font(.title.weight(.bold))
                     .multilineTextAlignment(.center)
-                Text("This device is running iOS \(DeviceInfoEx.fullVersion). WorkSlop 15.0 supports iOS 16.0 through 27.x.")
+                Text("This device is running iOS \(DeviceInfoEx.fullVersion). WorkSlop 16.0 supports iOS 16.0 through 27.x.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)

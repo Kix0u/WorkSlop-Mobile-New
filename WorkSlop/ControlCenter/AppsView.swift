@@ -1,0 +1,304 @@
+import SwiftUI
+
+/// Dedicated app manager: system totals first, then every GPU part, then the
+/// process list with per-app CPU, RAM, GPU and VRAM.
+struct AppsView: View {
+    @EnvironmentObject var api: KixouAPI
+
+    @State private var query = ""
+    @State private var sort = "load"
+    @State private var windowsOnly = false
+
+    private var summary: ProcessUsageSummary? { api.processSummary }
+    private var gpu: GPUMetrics? { summary?.gpu ?? api.telemetry.gpu }
+    private var memory: MemoryMetrics? { summary?.memory ?? api.telemetry.memory }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: KixouSpace.section) {
+                ConsoleHeader(eyebrow: "WorkSlop · Applications",
+                              title: "Apps",
+                              subtitle: "CPU · RAM · GPU · VRAM",
+                              trailing: AnyView(ConnectionStatusButton()))
+                summarySection
+                gpuCard
+                energyCard
+                appsCard
+            }
+            .padding(.horizontal, KixouTheme.gutter)
+            .padding(.top, KixouSpace.xs)
+            .padding(.bottom, KixouSpace.xxl)
+        }
+        .scrollIndicators(.hidden)
+        .background(KixouBackground())
+        .navigationBarTitleDisplayMode(.inline)
+        .refreshable {
+            await api.fetchProcesses()
+            await api.fetchAppEnergy()
+        }
+        .onAppear {
+            Task {
+                await api.fetchProcesses()
+                await api.fetchAppEnergy()
+            }
+        }
+    }
+
+    // MARK: - System totals
+
+    private var summarySection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ConsoleSectionHeader(title: "System",
+                                 trailing: "\(summary?.processCount ?? api.processes.count) processes")
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10),
+                                GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                MetricTile(label: "CPU",
+                           value: Fmt.number(summary?.cpu?.percent, digits: 0),
+                           unit: "%",
+                           detail: cpuDetail)
+                MetricTile(label: "RAM",
+                           value: Fmt.number(memory?.percent, digits: 0),
+                           unit: "%",
+                           detail: ramDetail,
+                           tone: .green)
+                MetricTile(label: "GPU",
+                           value: Fmt.number(gpu?.utilizationPct, digits: 0),
+                           unit: "%",
+                           detail: gpu?.model ?? "Graphics card",
+                           tone: .orange)
+                MetricTile(label: "VRAM",
+                           value: Fmt.number(gpu?.vramPercent, digits: 0),
+                           unit: "%",
+                           detail: vramDetail,
+                           tone: .purple)
+            }
+        }
+    }
+
+    private var cpuDetail: String {
+        let threads = summary?.cpu?.threads ?? 0
+        guard threads > 0 else { return "Waiting for a reading" }
+        return "\(threads) threads · \(summary?.cpu?.frequencyMhz ?? 0) MHz"
+    }
+
+    private var ramDetail: String {
+        let total = (memory?.totalMb ?? 0) / 1024
+        guard total > 0 else { return "—" }
+        return "\(Fmt.number((memory?.usedMb ?? 0) / 1024, digits: 1)) / \(Fmt.number(total, digits: 1)) GB"
+    }
+
+    private var vramDetail: String {
+        let total = (gpu?.vramTotalMb ?? 0) / 1024
+        guard total > 0 else { return "—" }
+        return "\(Fmt.number((gpu?.vramUsedMb ?? 0) / 1024, digits: 1)) / \(Fmt.number(total, digits: 1)) GB"
+    }
+
+    // MARK: - GPU parts
+
+    private var gpuCard: some View {
+        KixouCard(title: "Graphics card", icon: "cpu",
+                  badge: gpu?.pstate ?? "GPU", badgeTone: .orange) {
+            MetricRow(label: "GPU load", value: Fmt.percent(gpu?.utilizationPct), tone: .orange)
+            MetricRow(label: "Memory controller", value: Fmt.percent(gpu?.memoryControllerPct))
+            MetricRow(label: "PCIe bus", value: Fmt.percent(gpu?.busInterfacePct))
+            MetricRow(label: "VRAM", value: "\(vramDetail) · \(Fmt.percent(gpu?.vramPercent))", tone: .purple)
+            Hairline()
+            MetricRow(label: "Core temperature", value: Fmt.celsius(gpu?.coreTempC))
+            MetricRow(label: "Hot spot", value: Fmt.celsius(gpu?.hotspotTempC), tone: .orange)
+            MetricRow(label: "VRAM temperature", value: Fmt.celsius(gpu?.vramTempC))
+            MetricRow(label: "Core / memory", value: clocksText)
+            MetricRow(label: "Power / limit", value: powerText)
+            MetricRow(label: "Fan", value: fanText)
+            MetricRow(label: "PCIe link", value: pcieText)
+        }
+    }
+
+    private var clocksText: String {
+        "\(Int(gpu?.coreClockMhz ?? 0)) / \(Int(gpu?.memoryClockMhz ?? 0)) MHz"
+    }
+
+    private var powerText: String {
+        "\(Fmt.number(gpu?.powerWatts, digits: 1)) / \(Fmt.number(gpu?.powerLimitWatts, digits: 0)) W"
+    }
+
+    private var fanText: String {
+        let pct = Int(gpu?.fanSpeedPct ?? 0)
+        if let rpm = gpu?.fanRpm, rpm > 0 {
+            return "\(pct) % · \(Int(rpm)) rpm"
+        }
+        return "\(pct) %"
+    }
+
+    private var pcieText: String {
+        if let gen = gpu?.pcieGen, let width = gpu?.pcieWidth, gen > 0, width > 0 {
+            return "Gen\(gen) × \(width)"
+        }
+        return "—"
+    }
+
+    // MARK: - Énergie par application
+
+    private var energyCard: some View {
+        NavigationLink {
+            AppEnergyView()
+        } label: {
+            KixouCard(title: "Energy by app", icon: "chart.bar.fill",
+                      badge: "Wh", badgeTone: .green) {
+                Text("Today's watt-hours for each app, computed from its CPU and GPU share.")
+                    .font(KixouType.note)
+                    .foregroundStyle(KixouTheme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                HStack(spacing: KixouSpace.s) {
+                    Text("Open ranking")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(KixouTheme.accent)
+                    Spacer(minLength: 0)
+                    Text("\(api.appEnergy?.apps.count ?? 0) apps")
+                        .font(KixouType.mono(11))
+                        .foregroundStyle(KixouTheme.muted)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(KixouTheme.muted)
+                }
+            }
+        }
+        .buttonStyle(KixouPressStyle())
+    }
+
+    // MARK: - Applications
+
+    private var appsCard: some View {
+        KixouCard(title: "Applications", icon: "square.grid.2x2",
+                  badge: "\(filteredProcesses.count)", badgeTone: .cyan) {
+            HStack(spacing: 8) {
+                HStack(spacing: 6) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.kixou(size: 10, weight: .medium))
+                        .foregroundStyle(KixouTheme.muted)
+                    TextField("Search apps…", text: $query)
+                        .font(.kixou(size: 10.5, weight: .medium, design: .rounded))
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                }
+                .padding(.horizontal, 9)
+                .padding(.vertical, 7)
+                .background(RoundedRectangle(cornerRadius: 9).fill(KixouTheme.cardRaised))
+                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(KixouTheme.stroke, lineWidth: 1))
+
+                Picker("Sort", selection: $sort) {
+                    Text("Load").tag("load")
+                    Text("CPU").tag("cpu")
+                    Text("RAM").tag("memory")
+                    Text("GPU").tag("gpu")
+                    Text("VRAM").tag("vram")
+                    Text("Name").tag("name")
+                }
+                .pickerStyle(.menu)
+                .tint(KixouTheme.cyan)
+            }
+
+            ToggleRow(title: "Visible windows only",
+                      subtitle: "Hides services without a Windows window",
+                      isOn: $windowsOnly)
+
+            HStack(spacing: 8) {
+                ActionButton(title: "Refresh", icon: "arrow.clockwise", tone: .neutral,
+                             filled: false, compact: true) {
+                    Task { await api.fetchProcesses() }
+                }
+                ActionButton(title: "Shed bloat", icon: "scissors", tone: .orange,
+                             filled: false, compact: true) {
+                    Task { await api.shedBloat() }
+                }
+            }
+
+            if filteredProcesses.isEmpty {
+                EmptyStateRow(text: "No apps match this filter.")
+            } else {
+                VStack(spacing: 6) {
+                    ForEach(Array(filteredProcesses.prefix(40))) { proc in
+                        processRow(proc)
+                    }
+                }
+            }
+
+            Text("Per-app VRAM comes from Windows performance counters (WDDM). A value of 0 means the driver does not publish the reading.")
+                .font(.system(size: 10))
+                .foregroundStyle(KixouTheme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func processRow(_ proc: ProcessItem) -> some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 5) {
+                    Text(proc.name)
+                        .font(.system(size: 12.5, weight: .medium, design: .rounded))
+                        .foregroundStyle(KixouTheme.text)
+                        .lineLimit(1)
+                    if proc.hasWindow == true {
+                        Image(systemName: "macwindow")
+                            .font(.system(size: 9))
+                            .foregroundStyle(KixouTheme.green)
+                    }
+                }
+                Text(detail(proc))
+                    .font(.system(size: 9.5, weight: .regular, design: .monospaced))
+                    .foregroundStyle(KixouTheme.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
+            }
+            Spacer(minLength: 4)
+            Button {
+                KixouHaptics.warning()
+                Task { await api.killProcess(pid: proc.pid) }
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.kixou(size: 14, weight: .semibold))
+                    .foregroundStyle(KixouTheme.red)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(9)
+        .background(RoundedRectangle(cornerRadius: 10).fill(KixouTheme.cardRaised))
+    }
+
+    private func detail(_ proc: ProcessItem) -> String {
+        let vram = proc.vramMb.map { "\(Fmt.number($0, digits: 0)) MB" } ?? "—"
+        return "PID \(proc.pid) · CPU \(Fmt.percent(proc.cpuPercent, digits: 1)) · "
+            + "RAM \(Fmt.number(proc.memoryMb, digits: 0)) MB · "
+            + "GPU \(Fmt.percent(proc.gpuPercent, digits: 1)) · VRAM \(vram)"
+    }
+
+    private var filteredProcesses: [ProcessItem] {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        var list = api.processes
+        if windowsOnly {
+            list = list.filter { $0.hasWindow == true }
+        }
+        if !needle.isEmpty {
+            list = list.filter {
+                $0.name.localizedCaseInsensitiveContains(needle) || String($0.pid).contains(needle)
+            }
+        }
+        switch sort {
+        case "cpu":
+            return list.sorted { ($0.cpuPercent ?? 0) > ($1.cpuPercent ?? 0) }
+        case "memory":
+            return list.sorted { ($0.memoryMb ?? 0) > ($1.memoryMb ?? 0) }
+        case "gpu":
+            return list.sorted { ($0.gpuPercent ?? 0) > ($1.gpuPercent ?? 0) }
+        case "vram":
+            return list.sorted { ($0.vramMb ?? 0) > ($1.vramMb ?? 0) }
+        case "name":
+            return list.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        default:
+            return list.sorted {
+                (($0.gpuPercent ?? 0) * 2 + ($0.cpuPercent ?? 0))
+                    > (($1.gpuPercent ?? 0) * 2 + ($1.cpuPercent ?? 0))
+            }
+        }
+    }
+}

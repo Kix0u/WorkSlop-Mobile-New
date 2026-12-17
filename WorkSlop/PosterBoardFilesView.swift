@@ -70,6 +70,8 @@ struct PosterBoardFilesView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(SkyBackground())
         .navigationTitle("PosterBoard Files")
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $importing,

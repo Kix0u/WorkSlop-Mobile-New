@@ -8,13 +8,41 @@ WorkSlop Mobile by **adnan.120hz** — a no-jailbreak iOS customization app.
 Sideload the IPA, import your pairing file once, and apply everything
 straight from your iPhone. Licensed under **AGPL-3.0** (see `LICENSE`).
 
-## v5.0
+## v16.0
 
-WorkSlop Mobile v5.0 (build 14, minimum iOS 26.0).
+WorkSlop Mobile v16.0 (build 15, iOS 16.0 or later).
+
+### What's new in v16.0
+
+- **Control Center for your PC** — WorkSlop now drives the Kixou Control
+  Center server on Windows: live console (profiles SUPREME, ULTRA,
+  LIGHT, STOCK), power target regulator, smart plug (Tasmota, Shelly),
+  thermal watchdog, hardware limits, network and hotspot control, allow
+  list, speed test, remote screen (trackpad, keyboard, app launcher,
+  terminal), files and clipboard dropzone, night mode and scheduler,
+  PC tweaks, services and maintenance, Lean 4 studio, per-app energy,
+  monthly energy report, audit log, alerts, HTTPS and token security.
+  Pair with the pairing QR code, auto-discover the PC on the local
+  network or enter its address in Settings and connection.
+- **Five tabs**: Tweaks (this app), Console, Power, Network and More.
+- **New art direction across the whole app**: white-blue sky with
+  floating Apple logos, reflective blue glass cards and one blue
+  accent, applied to the existing screens as well (lists, apply flow,
+  PosterBoard files, settings).
+- **Watermarks removed**: the monthly energy report image no longer
+  has a brand header or footer.
+- **Not ported from the PC companion app**: home screen widgets, iOS 18
+  Control Center controls and the shutdown Live Activity (extensions are
+  not part of this app).
+- New permissions for the Control Center: local network, Bonjour and
+  the pairing camera; Face ID protects critical actions.
+- The v5.0 additions (Liquid Glass menu, License upstream page, Dark
+  Mode, iOS 18 Flat Lock Screen, photo-to-.tendies generator) are still
+  included.
 
 Download: [v5.0 release](https://github.com/adnan120hz/WorkSlop-Mobile-New/releases/tag/v5.0)
-(IPA `WorkSlop-v5.0-license-darkicon-unsigned.ipa`, unsigned — sideload
-it the way you sideloaded previous beta builds.)
+(previous release; IPAs are built by the CI workflow and stay unsigned
+— sideload them the way you sideloaded previous beta builds.)
 
 ### What's new in v5.0
 
@@ -70,7 +98,7 @@ send logs or photos for everything you try.
 - **iOS 27.0 – 27.0.1 — Potential Supported** (24A437, 24A446).
 - **iOS 27.2 beta 1 – beta 2 — Partially Supported.**
 - **iOS 27.2 beta 3 and later — Patched** (not supported).
-- The app requires iOS 26.0 or later to install. Per-feature blocks
+- The app requires iOS 16.0 or later to install. Per-feature blocks
   still apply.
 
 On iOS 27 the Status Bar menu is hidden (Status Bar does not work on

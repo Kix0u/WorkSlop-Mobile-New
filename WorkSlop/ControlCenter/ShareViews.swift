@@ -1,0 +1,167 @@
+import SwiftUI
+import UIKit
+
+/// A ready-to-share Dropzone link (signed, short-lived).
+struct FileShareLink: Identifiable {
+    let id = UUID()
+    let filename: String
+    let url: URL
+    let expiresAt: Date
+}
+
+// MARK: - Hotspot Wi-Fi
+
+struct HotspotShareSheet: View {
+    let info: HotspotShare
+    @Environment(\.dismiss) private var dismiss
+    @State private var copied: String?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 16) {
+                    if let payload = info.payload {
+                        QRCodeView(payload: payload, size: 230)
+                    }
+
+                    VStack(spacing: 3) {
+                        Text(info.ssid)
+                            .font(.kixou(size: 17, weight: .medium, design: .monospaced))
+                            .foregroundStyle(KixouTheme.text)
+                        Text("Band \(info.band ?? "--") · \(info.security == "nopass" ? "open network" : "WPA2")")
+                            .font(.kixou(size: 10, weight: .medium, design: .rounded))
+                            .foregroundStyle(KixouTheme.muted)
+                    }
+
+                    VStack(spacing: 8) {
+                        shareRow(label: "SSID", value: info.ssid)
+                        if !info.passphrase.isEmpty {
+                            shareRow(label: "Password", value: info.passphrase, secret: true)
+                        }
+                    }
+
+                    Text("Scan this QR with the guest's camera: iOS offers to join the network without typing the password.")
+                        .font(.kixou(size: 10, weight: .medium, design: .rounded))
+                        .foregroundStyle(KixouTheme.muted)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(18)
+            }
+            .background(KixouBackground())
+            .navigationTitle("Share Wi-Fi")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func shareRow(label: String, value: String, secret: Bool = false) -> some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(label)
+                    .font(.system(size: 12))
+                    .foregroundStyle(KixouTheme.secondary)
+                Text(value)
+                    .font(.kixou(size: secret ? 13 : 12, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(KixouTheme.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            Spacer(minLength: 6)
+            Button {
+                UIPasteboard.general.string = value
+                copied = label
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            } label: {
+                Image(systemName: copied == label ? "checkmark" : "doc.on.doc")
+                    .font(.kixou(size: 13, weight: .semibold))
+                    .foregroundStyle(copied == label ? KixouTheme.green : KixouTheme.cyan)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(10)
+        .background(RoundedRectangle(cornerRadius: 10).fill(KixouTheme.cardRaised))
+    }
+}
+
+// MARK: - File link
+
+struct FileShareSheet: View {
+    let link: FileShareLink
+    @Environment(\.dismiss) private var dismiss
+    @State private var copied = false
+
+    private var expiresText: String {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .none
+        formatter.timeStyle = .short
+        return formatter.string(from: link.expiresAt)
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 16) {
+                    QRCodeView(payload: link.url.absoluteString, size: 220)
+
+                    VStack(spacing: 3) {
+                        Text(link.filename)
+                            .font(.kixou(size: 13, weight: .medium, design: .rounded))
+                            .foregroundStyle(KixouTheme.text)
+                            .lineLimit(1)
+                        Text("Link valid until \(expiresText)")
+                            .font(.kixou(size: 10, weight: .medium, design: .rounded))
+                            .foregroundStyle(KixouTheme.orange)
+                    }
+
+                    Text(link.url.absoluteString)
+                        .font(.kixou(size: 10, weight: .medium, design: .monospaced))
+                        .foregroundStyle(KixouTheme.muted)
+                        .textSelection(.enabled)
+                        .multilineTextAlignment(.center)
+                        .padding(10)
+                        .frame(maxWidth: .infinity)
+                        .background(RoundedRectangle(cornerRadius: 10).fill(KixouTheme.cardRaised))
+
+                    HStack(spacing: 10) {
+                        ActionButton(title: copied ? "Copied" : "Copy",
+                                     icon: copied ? "checkmark" : "doc.on.doc",
+                                     tone: copied ? .green : .cyan,
+                                     filled: false) {
+                            UIPasteboard.general.string = link.url.absoluteString
+                            copied = true
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        }
+                        ShareLink(item: link.url) {
+                            Label("Share", systemImage: "square.and.arrow.up")
+                                .font(.kixou(size: 12, weight: .medium, design: .rounded))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 11)
+                                .background(RoundedRectangle(cornerRadius: 10).fill(KixouTheme.orange.opacity(0.15)))
+                                .foregroundStyle(KixouTheme.orange)
+                        }
+                    }
+
+                    Text("Anyone on the same network (LAN or hotspot) can download the file with this link until it expires. It becomes invalid if the access token changes.")
+                        .font(.kixou(size: 10, weight: .medium, design: .rounded))
+                        .foregroundStyle(KixouTheme.muted)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(18)
+            }
+            .background(KixouBackground())
+            .navigationTitle("Share file")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}

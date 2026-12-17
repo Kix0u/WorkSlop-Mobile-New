@@ -17,6 +17,16 @@ targets:
         CFBundleName: WorkSlop
         CFBundleDisplayName: WorkSlop
         UILaunchScreen: {}
+        # Control Center (PC control) needs the local network, Bonjour discovery,
+        # the camera (pairing QR) and Face ID for critical actions.
+        NSLocalNetworkUsageDescription: "WorkSlop uses the local network to control your PC (telemetry, hotspot, files and remote control)."
+        NSBonjourServices:
+          - _http._tcp
+          - _https._tcp
+        NSFaceIDUsageDescription: "Face ID protects critical actions: shutdown, restart, sleep and process termination."
+        NSCameraUsageDescription: "The camera scans the pairing QR code shown by the PC."
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: com.adnan120hz.workslop.tendies
             UTTypeDescription: PosterBoard tendies package
@@ -62,8 +72,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.adnan120hz.workslop
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        MARKETING_VERSION: "15.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "16.0"
+        CURRENT_PROJECT_VERSION: "15"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
         # Private entitlements (mobilebackup/lockdown) are inert on stock iOS
