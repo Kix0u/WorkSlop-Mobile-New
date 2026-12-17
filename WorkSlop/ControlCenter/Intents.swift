@@ -119,8 +119,12 @@ struct ShutdownPCIntent: AppIntent {
     static var openAppWhenRun: Bool = false
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        try await requestConfirmation(actionName: .turnOff,
-                                     dialog: "Shut down the PC now?")
+        if #available(iOS 18.0, *) {
+            try await requestConfirmation(actionName: .turnOff,
+                                          dialog: "Shut down the PC now?")
+        } else {
+            try await requestConfirmation()
+        }
         try await KixouIntentClient().post("/api/system/shutdown", body: ["timer_seconds": 0])
         return .result(dialog: "PC shutdown started.")
     }
@@ -150,29 +154,31 @@ struct NightModeIntent: AppIntent {
 
 struct KixouShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
+        // Optional-typed title and icon select the iOS 16 initializer, so the
+        // shortcuts keep working on the iOS 16 deployment target.
         AppShortcut(
             intent: PCStatusIntent(),
             phrases: ["PC status with \(.applicationName)", "PC status \(.applicationName)"],
-            shortTitle: "PC status",
-            systemImageName: "cpu"
+            shortTitle: "PC status" as LocalizedStringResource?,
+            systemImageName: "cpu" as String?
         )
         AppShortcut(
             intent: LockSessionIntent(),
             phrases: ["Lock the PC with \(.applicationName)"],
-            shortTitle: "Lock the PC",
-            systemImageName: "lock.fill"
+            shortTitle: "Lock the PC" as LocalizedStringResource?,
+            systemImageName: "lock.fill" as String?
         )
         AppShortcut(
             intent: ShutdownPCIntent(),
             phrases: ["Shut down the PC with \(.applicationName)"],
-            shortTitle: "Shut down the PC",
-            systemImageName: "power"
+            shortTitle: "Shut down the PC" as LocalizedStringResource?,
+            systemImageName: "power" as String?
         )
         AppShortcut(
             intent: NightModeIntent(enabled: true),
             phrases: ["Turn on night mode with \(.applicationName)"],
-            shortTitle: "Night mode",
-            systemImageName: "moon.fill"
+            shortTitle: "Night mode" as LocalizedStringResource?,
+            systemImageName: "moon.fill" as String?
         )
     }
 }
