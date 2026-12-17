@@ -154,31 +154,33 @@ struct NightModeIntent: AppIntent {
 
 struct KixouShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
-        // Optional-typed title and icon select the iOS 16 initializer, so the
-        // shortcuts keep working on the iOS 16 deployment target.
+        // With an iOS 16 deployment target the compiler resolves these calls to
+        // the iOS 16 initializer (optional shortTitle / systemImageName).
+        // Do not cast the arguments to optionals: the App Intents metadata
+        // extractor needs a plain literal for systemImageName.
         AppShortcut(
             intent: PCStatusIntent(),
             phrases: ["PC status with \(.applicationName)", "PC status \(.applicationName)"],
-            shortTitle: "PC status" as LocalizedStringResource?,
-            systemImageName: "cpu" as String?
+            shortTitle: "PC status",
+            systemImageName: "cpu"
         )
         AppShortcut(
             intent: LockSessionIntent(),
             phrases: ["Lock the PC with \(.applicationName)"],
-            shortTitle: "Lock the PC" as LocalizedStringResource?,
-            systemImageName: "lock.fill" as String?
+            shortTitle: "Lock the PC",
+            systemImageName: "lock.fill"
         )
         AppShortcut(
             intent: ShutdownPCIntent(),
             phrases: ["Shut down the PC with \(.applicationName)"],
-            shortTitle: "Shut down the PC" as LocalizedStringResource?,
-            systemImageName: "power" as String?
+            shortTitle: "Shut down the PC",
+            systemImageName: "power"
         )
         AppShortcut(
             intent: NightModeIntent(enabled: true),
             phrases: ["Turn on night mode with \(.applicationName)"],
-            shortTitle: "Night mode" as LocalizedStringResource?,
-            systemImageName: "moon.fill" as String?
+            shortTitle: "Night mode",
+            systemImageName: "moon.fill"
         )
     }
 }

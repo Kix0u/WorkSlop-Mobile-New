@@ -15,7 +15,9 @@ on:
 
 jobs:
   build:
-    runs-on: macos-26
+    # The arm64 macos-26 pool is heavily queued (jobs cancelled after ~15 min
+    # without a runner). The Intel macOS 26 image ships the same Xcode 26.6.
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
       - name: Checkout
